@@ -1,6 +1,14 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  SourceTrace,
+  SuspicionBatchResult,
+  SuspicionRef,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -66,5 +74,42 @@ export async function downloadEntries(
 export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
+  return await response.json()
+}
+
+/** 成批提交疑点：references 可混合巡护日志 id 与样点编号（如 P12）。 */
+export async function submitSuspicionBatch(
+  references: SuspicionRef[],
+  extra: { operator?: string; targetReportId?: number; remark?: string } = {},
+): Promise<SuspicionBatchResult> {
+  const response = await request('/api/patrol_record/suspicions/batch', {
+    method: 'POST',
+    body: JSON.stringify({
+      references: references.map(String),
+      operator: extra.operator ?? '',
+      target_report_id: extra.targetReportId ?? null,
+      remark: extra.remark ?? '',
+    }),
+  })
+  if (!response.ok) throw new Error('疑点并案提交失败')
+  return await response.json()
+}
+
+export async function listReceipts(): Promise<{ items: EntryRow[]; total: number }> {
+  const response = await request('/api/suspicion_merge/receipts')
+  if (!response.ok) throw new Error('并案回执读取失败')
+  return await response.json()
+}
+
+export async function fetchReportSources(reportId: number): Promise<SourceTrace> {
+  const response = await request(`/api/threat_assessment/${reportId}/sources`)
+  if (!response.ok) throw new Error('报告来源回查失败')
+  return await response.json()
+}
+
+export async function completeReportReview(reportId: number): Promise<ActionResult> {
+  const response = await request(`/api/threat_assessment/${reportId}/review`, {
+    method: 'POST',
+  })
   return await response.json()
 }

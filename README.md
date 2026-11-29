@@ -59,10 +59,11 @@ npm run dev
 | 迁徙路线 | `migration_track` | 迁徙路径 | 追踪个体、起点区域、途经区域 |
 | 救护记录 | `rescue_record` | 救护档案 | 救护对象、发现地点、伤病情況 |
 | 遗传样本 | `genetic_sample` | 样本档案 | 样本编号、来源个体、样本类型 |
-| 巡护记录 | `patrol_record` | 巡护日志 | 巡护路线、巡护人员、发现情况 |
+| 巡护记录 | `patrol_record` | 巡护日志 | 巡护路线、巡护人员、发现情况、威胁类型、巡护片区、样点编号 |
 | 影像档案 | `photo_archive` | 影像记录 | 拍摄对象、拍摄地点、影像类型 |
 | 研究成果 | `research_output` | 研究产出 | 成果标题、研究主题、作者团队 |
-| 威胁评估 | `threat_assessment` | 评估报告 | 评估对象、威胁类别、威胁程度 |
+| 威胁评估 | `threat_assessment` | 评估报告 | 评估对象、威胁类别、威胁程度、影响范围、实际来源 |
+| 疑点并案回执 | `suspicion_merge` | 并案回执 | 批次号、巡护片区、威胁类别、提交样点、接收日志、复核状态 |
 | 装备管理 | `equipment_mgmt` | 装备档案 | 装备名称、装备类型、购入日期 |
 | 公众宣教 | `public_education` | 宣教资料 | 资料名称、宣教主题、目标受众 |
 | 合作项目 | `cooperation_project` | 项目档案 | 项目名称、合作机构、项目周期 |
@@ -75,3 +76,31 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 疑点并案
+
+巡护人员可在「巡护记录」勾选多条日志成批提交疑点，由并案领域服务生成回执并汇入威胁评估。
+
+- **并案范围**：仅限同一巡护片区、同一威胁类别；越界条目逐条退回并在回执中说明原因。
+- **去重规则**：同一日志在同一轮评估中重复提交（批次内重复或再次提交）只计一次，来源集合与影响范围不重复累加。
+- **评估轮次**：按「巡护片区 + 威胁类别」划分。报告未结案时补报进入同一轮、可如期签发；报告已签发后的补报自动开新一轮，回执标记「需另开复核」，复核前不能签发。
+- **签发依据**：签发动作冻结实际采用的来源集合和影响范围，写入 `签发依据`；没有实际来源的并案项目不能结案。独立登记的威胁报告没有轮次键，保持原来源与签发结果。
+- **来源回查**：每份签发报告可通过来源回查接口查看全部实际来源。
+
+专用接口（路由在通用资源路由之前注册）：
+
+| 接口 | 说明 |
+| --- | --- |
+| `POST /api/patrol_record/suspicions/batch` | 成批提交疑点，`references` 可混合日志 id 与样点编号（如 `P12`） |
+| `GET /api/suspicion_merge/receipts` | 并案回执列表 |
+| `GET /api/suspicion_merge/receipts/{id}` | 回执详情 |
+| `GET /api/threat_assessment/{id}/sources` | 评估报告全部实际来源回查 |
+| `POST /api/threat_assessment/{id}/review` | 完成结案后补报的另开复核 |
+
+## 核对脚本
+
+```bash
+cd backend
+WORKBENCH_DB=runtime/verify.sqlite3 .venv/bin/python -I scripts/verify_merge.py   # 领域规则（51 项）
+WORKBENCH_DB=runtime/http-verify.sqlite3 .venv/bin/python -I scripts/verify_http.py  # HTTP 路由
+```

@@ -251,3 +251,17 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 疑点并案 */
+.batch-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 13px; }
+.batch-hint { color: var(--muted); font-size: 12px; }
+.col-check { width: 44px; text-align: center; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
+.tag.ok { background: #dcfce7; color: #166534; }
+.tag.warn { background: #fef3c7; color: #92400e; }
+.tag.muted { background: #f1f5f9; color: #64748b; }
+.merge-cell { white-space: nowrap; }
+.result-block { margin-top: 10px; }
+.result-block h4 { margin: 6px 0; font-size: 13px; }
+.result-block ul { margin: 0; padding-left: 18px; font-size: 13px; max-height: 220px; overflow: auto; }
+.ok-text { color: #166534; }

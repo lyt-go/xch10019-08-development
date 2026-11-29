@@ -29,3 +29,11 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class BatchSuspicionPayload(BaseModel):
+    """成批提交疑点：references 可混合巡护日志 id 与样点编号（如 P12）。"""
+    references: list[str] = Field(default_factory=list)
+    operator: str | None = None
+    target_report_id: int | None = None
+    remark: str | None = None
